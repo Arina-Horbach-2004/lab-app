@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    paths: [app.py, Dockerfile, .github/workflows/ci.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image name and version
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lab-app" >> $GITHUB_ENV
+          echo "TAG=1.0.${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          docker build -t $IMAGE:$TAG .
+          docker push $IMAGE:$TAG
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/lab-charts
+          token: ${{ secrets.CHARTS_TOKEN }}
+          path: charts
+      - name: Update chart
+        working-directory: charts
+        run: |
+          sed -i "s|^  tag:.*|  tag: \"$TAG\"|" lab-chart/values.yaml
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -am "lab-app $TAG"
+          git push
