@@ -1,7 +1,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 
-VERSION_TEXT = "Hello from Argo CD, v1"
+VERSION_TEXT = "Hello from Argo CD, v2"
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
